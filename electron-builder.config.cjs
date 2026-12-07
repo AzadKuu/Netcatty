@@ -350,7 +350,7 @@ module.exports = {
     publish: [
         {
             provider: 'github',
-            owner: 'binaricat',
+            owner: 'AzadKuu',
             repo: 'Netcatty',
             releaseType: 'release'
         }

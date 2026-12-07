@@ -9,6 +9,7 @@ import type { UpdateState, UseUpdateCheckResult } from "../application/state/use
 import { useI18n } from "../application/i18n/I18nProvider";
 import { SettingsAnchor, SettingsTabContent } from "./settings/settings-ui";
 import { toast } from "./ui/toast";
+import { NETCATTY_REPO_URL } from "../infrastructure/config/githubRepository";
 
 type AppInfo = {
   name: string;
@@ -16,7 +17,7 @@ type AppInfo = {
   platform?: string;
 };
 
-const REPO_URL = "https://github.com/binaricat/Netcatty";
+const REPO_URL = NETCATTY_REPO_URL;
 const BUG_REPORT_TEMPLATE = "bug_report.yml";
 
 const mapIssuePlatform = (platform?: string) => {
