@@ -15,8 +15,12 @@ export interface TurnStopNoticeInput {
 
 export function buildTurnStopNotice(input: TurnStopNoticeInput): string | null {
   const truncated = input.finishReason === "length";
+  // Only a turn that still wanted another step ("tool-calls") was actually cut
+  // off. A turn that answered on the very last allowed step ends with "stop";
+  // using the whole budget is not the same as running out of it.
   const stepLimited =
     !truncated
+    && input.finishReason === "tool-calls"
     && Number.isFinite(input.maxIterations)
     && input.maxIterations > 0
     && input.completedSteps >= input.maxIterations;

@@ -28,3 +28,7 @@ test("chinese copy is used for zh locales", () => {
 test("a single step under a large budget stays silent", () => {
   assert.equal(buildTurnStopNotice({ completedSteps: 1, maxIterations: 60, finishReason: "tool-calls" }), null);
 });
+
+test("using the whole budget on a final answer is not a step-limit stop", () => {
+  assert.equal(buildTurnStopNotice({ completedSteps: 1, maxIterations: 1, finishReason: "stop" }), null);
+});
