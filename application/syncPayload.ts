@@ -433,9 +433,16 @@ const mergeAiProvidersPreservingLocalApiKeys = (
   return incoming.map((provider) => {
     const id = typeof provider.id === 'string' ? provider.id : undefined;
     const localProvider = id != null ? localById.get(id) : undefined;
+    const localKey = typeof localProvider?.apiKey === 'string' ? localProvider.apiKey : undefined;
+    // Re-attach the local key when the payload has none, and also when the
+    // payload carries a device-bound ciphertext (a key another device uploaded
+    // before it recognised foreign envelopes). A portable plaintext key still
+    // wins, so an explicit cloud-side key change is applied.
+    const keepLocalApiKey = localKey != null
+      && (provider.apiKey == null || isEncryptedCredentialPlaceholder(provider.apiKey as string));
     return {
       ...provider,
-      ...(provider.apiKey == null && typeof localProvider?.apiKey === 'string' ? { apiKey: localProvider.apiKey } : {}),
+      ...(keepLocalApiKey ? { apiKey: localKey } : {}),
       ...(provider.customHeaders == null && localProvider?.customHeaders != null ? { customHeaders: localProvider.customHeaders } : {}),
     };
   });
@@ -449,11 +456,14 @@ const mergeAiProvidersPreservingLocalApiKeys = (
 const mergeWebSearchConfigPreservingLocalApiKey = (
   incoming: Record<string, unknown>,
 ): Record<string, unknown> => {
-  if (incoming.apiKey != null) return incoming;
   const local = readRecordSetting(STORAGE_KEY_AI_WEB_SEARCH);
   if (!local || typeof local.apiKey !== 'string') return incoming;
   if (local.providerId !== incoming.providerId) return incoming;
-  return { ...incoming, apiKey: local.apiKey };
+  if (incoming.apiKey == null) return { ...incoming, apiKey: local.apiKey };
+  if (isEncryptedCredentialPlaceholder(incoming.apiKey as string)) {
+    return { ...incoming, apiKey: local.apiKey };
+  }
+  return incoming;
 };
 
 /**

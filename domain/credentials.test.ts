@@ -71,6 +71,18 @@ test("isEncryptedCredentialPlaceholder detects real Windows DPAPI base64 prefixe
   assert.equal(isEncryptedCredentialPlaceholder(`enc:v1:${encoded}`), true);
 });
 
+test("isEncryptedCredentialPlaceholder detects ciphertext from an unknown envelope", () => {
+  // Another platform's key store (for example the HarmonyOS port) tags its own
+  // AES-GCM blob with enc:v1: but no Chromium header.
+  const body = Buffer.alloc(64, 0x5a);
+  body[0] = 0xcd;
+  body[1] = 0xb8;
+  assert.equal(isEncryptedCredentialPlaceholder(`enc:v1:${body.toString("base64")}`), true);
+  // Too short to be a real envelope blob: treat as coincidental plaintext.
+  const tiny = Buffer.alloc(21, 0x5a);
+  assert.equal(isEncryptedCredentialPlaceholder(`enc:v1:${tiny.toString("base64")}`), false);
+});
+
 test("isEncryptedCredentialPlaceholder rejects header-only enc:v1 payloads", () => {
   assert.equal(isEncryptedCredentialPlaceholder("enc:v1:djEw"), false);
 });

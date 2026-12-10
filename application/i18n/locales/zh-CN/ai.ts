@@ -69,6 +69,7 @@ export const zhCNAiMessages: Messages = {
   'ai.providers.apiKey': 'API Key',
   'ai.providers.apiKey.placeholder': '输入 API Key',
   'ai.providers.apiKey.decrypting': '解密中...',
+  'ai.providers.apiKey.unreadable': '已保存的密钥由另一台设备加密，本机无法解密。请重新输入，才能在本机使用这个提供商。',
   'ai.providers.baseUrl': 'Base URL',
   'ai.providers.baseUrl.anthropicHelp': 'Anthropic 兼容：可填不带或带 /v1 的主机（例如 https://gateway.example 或 https://gateway.example/v1）。检测与聊天都会请求 /v1/models、/v1/messages。',
   'ai.providers.baseUrl.ollamaHelp': '本地 Ollama：http://localhost:11434/v1（无需 API Key）。Ollama Cloud：https://ollama.com/v1，并填写 Cloud API Key。',

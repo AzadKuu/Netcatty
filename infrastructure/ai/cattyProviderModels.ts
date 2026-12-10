@@ -1,5 +1,5 @@
 import { decryptProviderHeaders } from './providerHeaderCredentials';
-import { decryptField } from '../persistence/secureFieldAdapter';
+import { decryptFieldForUse } from '../persistence/secureFieldAdapter';
 import { buildModelDiscoveryHeaders, resolveModelsDiscoveryEndpoint } from './modelDiscoveryHeaders';
 import { normalizeOllamaSdkBaseURL } from './ollamaCompatBaseUrl';
 import { buildProviderProbeUrl } from './providerConnectionProbe';
@@ -134,7 +134,7 @@ export async function fetchProviderModelCatalog(
   }
 
   try {
-    const apiKey = await decryptField(provider.apiKey);
+    const apiKey = await decryptFieldForUse(provider.apiKey);
     if (provider.providerId !== 'ollama' && !apiKey) {
       return seed;
     }

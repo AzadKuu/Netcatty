@@ -60,6 +60,7 @@ export const esAiMessages: Messages = {
   'ai.providers.apiKey': 'Clave de API',
   'ai.providers.apiKey.placeholder': 'Ingresa la clave de API',
   'ai.providers.apiKey.decrypting': 'Descifrando...',
+  'ai.providers.apiKey.unreadable': 'La clave guardada se cifró en otro dispositivo y no se puede leer aquí. Vuelve a introducirla para usar este proveedor en este dispositivo.',
   'ai.providers.baseUrl': 'URL base',
   'ai.providers.baseUrl.anthropicHelp': 'Compatible con Anthropic: host con o sin /v1 (por ejemplo https://gateway.example o https://gateway.example/v1). La detección y el chat usan /v1/models y /v1/messages.',
   'ai.providers.baseUrl.ollamaHelp': 'Ollama local: http://localhost:11434/v1 (sin API key). Ollama Cloud: https://ollama.com/v1 y tu clave de Cloud.',

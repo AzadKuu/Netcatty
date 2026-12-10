@@ -128,6 +128,18 @@ export async function decryptField(value: string | undefined): Promise<string | 
   return (await decryptFieldResult(value)).value;
 }
 
+/**
+ * Decrypt a credential for use in an outgoing request. Returns undefined when
+ * the stored value is ciphertext this device cannot read (for example a key
+ * synced from another platform's key store), so the blob is never sent as a
+ * credential and the caller can report a readable error instead.
+ */
+export async function decryptFieldForUse(value: string | undefined): Promise<string | undefined> {
+  const result = await decryptFieldResult(value);
+  if (result.unread) return undefined;
+  return result.value;
+}
+
 const persistDecryptedSecret = (
   original: string | undefined,
   decrypted: string | undefined,

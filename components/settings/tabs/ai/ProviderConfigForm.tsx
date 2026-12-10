@@ -121,6 +121,10 @@ export const ProviderConfigForm: React.FC<{
   }, [provider.customHeaders]);
   const [showApiKey, setShowApiKey] = useState(false);
   const [isDecrypting, setIsDecrypting] = useState(false);
+  // True when the stored key is ciphertext this device cannot read (for
+  // example one synced from another platform). The input stays empty instead
+  // of showing the raw blob, and saving without typing keeps the stored value.
+  const [apiKeyUnreadable, setApiKeyUnreadable] = useState(false);
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [showIconPicker, setShowIconPicker] = useState(false);
   const [iconError, setIconError] = useState<string | null>(null);
@@ -185,13 +189,14 @@ export const ProviderConfigForm: React.FC<{
   useEffect(() => {
     if (provider.apiKey) {
       setIsDecrypting(true);
+      setApiKeyUnreadable(false);
       decryptField(provider.apiKey)
         .then((decrypted) => {
           setForm((prev) => ({ ...prev, apiKey: decrypted ?? "" }));
         })
         .catch(() => {
-          // If decryption fails, show raw value
-          setForm((prev) => ({ ...prev, apiKey: provider.apiKey ?? "" }));
+          setApiKeyUnreadable(true);
+          setForm((prev) => ({ ...prev, apiKey: "" }));
         })
         .finally(() => setIsDecrypting(false));
     }
@@ -415,10 +420,12 @@ export const ProviderConfigForm: React.FC<{
     setSaveError(false);
     try {
       updates.customHeaders = await encryptProviderHeaders(customHeaders);
-      // Encrypt API key before saving
+      // Encrypt API key before saving. When the stored key is unreadable here
+      // and the field is still empty, leave it untouched so a device that can
+      // decrypt it keeps working.
       if (form.apiKey) {
         updates.apiKey = await encryptField(form.apiKey);
-      } else {
+      } else if (!apiKeyUnreadable) {
         updates.apiKey = undefined;
       }
 
@@ -428,7 +435,7 @@ export const ProviderConfigForm: React.FC<{
     } finally {
       setIsSaving(false);
     }
-  }, [form, customHeaders, isSaving, headersLoading, headersLoadError, parsedHeaders.valid, onSave, provider.providerId, resolvedBaseURL, resolvedStyle, t]);
+  }, [form, customHeaders, isSaving, apiKeyUnreadable, headersLoading, headersLoadError, parsedHeaders.valid, onSave, provider.providerId, resolvedBaseURL, resolvedStyle, t]);
 
   return (
     <div className="mt-3 space-y-3 border-t border-border/40 pt-3">
@@ -605,6 +612,11 @@ export const ProviderConfigForm: React.FC<{
             </button>
           </div>
         </div>
+        {apiKeyUnreadable && !form.apiKey && (
+          <p className="text-[11px] text-amber-600 dark:text-amber-400">
+            {t('ai.providers.apiKey.unreadable')}
+          </p>
+        )}
       </div>
 
       <ProviderHeadersEditor

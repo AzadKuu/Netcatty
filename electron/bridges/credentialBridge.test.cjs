@@ -70,6 +70,15 @@ test("looksLikeEncryptedCredential accepts real Windows DPAPI base64 prefixes", 
   assert.equal(looksLikeEncryptedCredential(`${ENC_PREFIX}${encoded}`), true);
 });
 
+test("looksLikeEncryptedCredential detects ciphertext from an unknown envelope", () => {
+  const body = Buffer.alloc(64, 0x5a);
+  body[0] = 0xcd;
+  body[1] = 0xb8;
+  assert.equal(looksLikeEncryptedCredential(`${ENC_PREFIX}${body.toString("base64")}`), true);
+  const tiny = Buffer.alloc(21, 0x5a);
+  assert.equal(looksLikeEncryptedCredential(`${ENC_PREFIX}${tiny.toString("base64")}`), false);
+});
+
 test("looksLikeEncryptedCredential rejects version-only DPAPI-looking blobs", () => {
   const body = Buffer.alloc(MIN_DPAPI_CIPHERTEXT_BYTES, 0);
   body[0] = 0x01;

@@ -43,6 +43,9 @@ const MIN_V10_V11_CIPHERTEXT_BYTES = 19;
 const MIN_V10_V11_GCM_CIPHERTEXT_BYTES = 31; // header(3) + nonce(12) + tag(16)
 // Header alone is 20 bytes; require at least one trailing payload byte.
 const MIN_DPAPI_CIPHERTEXT_BYTES = DPAPI_BLOB_PREFIX.byteLength + 1;
+// Unknown envelope (another platform's key store): require at least an
+// AES-GCM-sized payload so short enc:v1: coincidences stay plaintext.
+const MIN_UNKNOWN_ENVELOPE_CIPHERTEXT_BYTES = 32;
 
 const BASE64_RE = /^[A-Za-z0-9+/]+=*$/;
 
@@ -79,7 +82,11 @@ function looksLikeEncryptedCredential(value) {
   if (startsWithBytes(decoded, DPAPI_BLOB_PREFIX)) {
     return decoded.byteLength >= MIN_DPAPI_CIPHERTEXT_BYTES;
   }
-  return false;
+  // Ciphertext from a backend whose envelope we do not know by header (for
+  // example the HarmonyOS port, which encrypts with its own key store). Any
+  // full-size base64 blob tagged enc:v1: is device-bound: never show it in a
+  // field and never ship it to another device.
+  return decoded.byteLength >= MIN_UNKNOWN_ENVELOPE_CIPHERTEXT_BYTES;
 }
 
 /**

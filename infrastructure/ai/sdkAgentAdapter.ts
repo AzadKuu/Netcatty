@@ -17,7 +17,7 @@ import { getExternalAgentSdkBackend, getManualAgentCommand } from './managedAgen
 import { encodeSdkSessionIdentity } from './harness/sdkSessionIdentity';
 import { mapSdkStreamEventToAgentEvents } from './harness/agentEventAdapter';
 import { globalTraceStore } from './harness/traceStore';
-import { decryptField } from '../persistence/secureFieldAdapter';
+import { decryptFieldForUse } from '../persistence/secureFieldAdapter';
 import { ensureDshAgentSshSession, type StartSshSessionBridge } from './dshAgentHost';
 
 export interface DefaultTargetSessionHint {
@@ -162,7 +162,7 @@ async function buildAgentEnvWithStoredApiKey(
       return Object.keys(env).length > 0 ? env : undefined;
     }
     if (config.apiKey) {
-      const decrypted = await decryptField(config.apiKey).catch(() => config.apiKey);
+      const decrypted = await decryptFieldForUse(config.apiKey).catch(() => undefined);
       const apiKey = String(decrypted || '').trim();
       if (apiKey) {
         env.CURSOR_API_KEY = apiKey;

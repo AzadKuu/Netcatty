@@ -934,6 +934,66 @@ test("applySyncPayload encrypts synced plaintext AI API keys before saving local
   assert.equal(webSearch.apiKey, expectedWebKey);
 });
 
+test("applySyncPayload keeps the local AI key when the payload carries another device's ciphertext", async () => {
+  Object.defineProperty(globalThis, "window", {
+    value: {
+      netcatty: {
+        credentialsEncrypt: async (value: string) => `enc:v1:${Buffer.from(value).toString("base64")}`,
+      },
+      dispatchEvent: () => true,
+    },
+    configurable: true,
+  });
+
+  const localBody = Buffer.alloc(19, 0);
+  Buffer.from("v10", "utf8").copy(localBody, 0);
+  Buffer.from("LOCALDEVICEKEY", "utf8").copy(localBody, 3);
+  const localProviderKey = `enc:v1:${localBody.toString("base64")}`;
+  const localWebKey = `enc:v1:${Buffer.concat([localBody]).toString("base64")}`;
+  localStorage.setItem(storageKeys.STORAGE_KEY_AI_PROVIDERS, JSON.stringify([{
+    id: "openai-main",
+    providerId: "openai",
+    name: "OpenAI",
+    apiKey: localProviderKey,
+    enabled: true,
+  }]));
+  localStorage.setItem(storageKeys.STORAGE_KEY_AI_WEB_SEARCH, JSON.stringify({
+    providerId: "tavily",
+    apiKey: localWebKey,
+    enabled: true,
+  }));
+
+  // Ciphertext from another platform's key store: enc:v1: with no Chromium header.
+  const foreignBody = Buffer.alloc(64, 0x5a);
+  foreignBody[0] = 0xcd;
+  foreignBody[1] = 0xb8;
+  const foreignKey = `enc:v1:${foreignBody.toString("base64")}`;
+
+  const payload: SyncPayload = {
+    hosts: [],
+    keys: [],
+    identities: [],
+    snippets: [],
+    customGroups: [],
+    settings: {
+      ai: {
+        providers: [
+          { id: "openai-main", providerId: "openai", name: "OpenAI", apiKey: foreignKey, enabled: true },
+        ],
+        webSearchConfig: { providerId: "tavily", apiKey: foreignKey, enabled: true },
+      },
+    },
+    syncedAt: 1,
+  } as SyncPayload;
+
+  await applySyncPayload(payload, { importVaultData: () => {} });
+
+  const provider = JSON.parse(localStorage.getItem(storageKeys.STORAGE_KEY_AI_PROVIDERS)!)[0];
+  const webSearch = JSON.parse(localStorage.getItem(storageKeys.STORAGE_KEY_AI_WEB_SEARCH)!);
+  assert.equal(provider.apiKey, localProviderKey);
+  assert.equal(webSearch.apiKey, localWebKey);
+});
+
 test("applySyncPayload restores host tree sidebar visibility setting", async () => {
   const payload: SyncPayload = {
     hosts: [],

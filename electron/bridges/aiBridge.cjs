@@ -338,6 +338,16 @@ function injectApiKeyIntoRequest(url, headers, providerId) {
   if (!resolved) return { url, headers };
   const realKey = resolved.apiKey;
 
+  // A key encrypted by another device's key store decrypts to "" here. Sending
+  // the request without it only yields an opaque 401, so fail with something
+  // the user can act on.
+  if (typeof resolved.provider?.apiKey === "string"
+      && resolved.provider.apiKey.startsWith(ENC_PREFIX)
+      && realKey === "") {
+    const label = resolved.provider.name || resolved.provider.id || "this provider";
+    throw new Error(`Unable to decrypt the API key for ${label}. Re-enter it in Settings > AI > Providers.`);
+  }
+
   // Replace placeholder in all header values
   const patchedHeaders = {};
   for (const [k, v] of Object.entries(headers || {})) {
